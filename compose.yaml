@@ -1,0 +1,55 @@
+services:
+  fuel:
+    build: .
+    container_name: fuel
+    restart: unless-stopped
+    ports:
+      - "8421:8420"
+    environment:
+      # Leave empty for no login. If set, the browser asks for any username + this password.
+      FUEL_PASSWORD: ${FUEL_PASSWORD:-}
+      # Look up unknown barcodes on Open Food Facts (sends only the barcode). true/false
+      FUEL_OFF_FALLBACK: ${FUEL_OFF_FALLBACK:-true}
+      TZ: ${TZ:-UTC}
+      # --- Optional AI logging (describe a meal, photograph a meal or a nutrition label). See README "AI".
+      # Pick the backend in Settings; set up whichever you want to use:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}                  # 1) Claude API (pay per use, capped below)
+      FUEL_AI_MONTHLY_CAP_USD: ${FUEL_AI_MONTHLY_CAP_USD:-1.00}
+      FUEL_AI_MODEL: ${FUEL_AI_MODEL:-claude-haiku-5-5}
+      FUEL_AI_OLLAMA_URL: ${FUEL_AI_OLLAMA_URL:-http://ollama:11434}   # 2) local model, free (docker compose --profile ollama up -d)
+      FUEL_AI_OLLAMA_MODEL: ${FUEL_AI_OLLAMA_MODEL:-qwen2.5:7b}
+      FUEL_AI_OLLAMA_VISION_MODEL: ${FUEL_AI_OLLAMA_VISION_MODEL:-qwen2.5vl:7b}
+      FUEL_AI_BRIDGE_URL: ${FUEL_AI_BRIDGE_URL:-http://fuel-bridge:8765}                # 3) Claude subscription, through the fuel-bridge container
+      FUEL_AI_BRIDGE_TOKEN: ${FUEL_AI_BRIDGE_TOKEN:-}
+    volumes:
+      - ./data:/data
+
+  # Runs the claude CLI for the "Claude subscription" AI option. rebuild.sh starts it when both settings are in .env.
+  # No published port: only fuel can reach it.
+  fuel-bridge:
+    build: ./tools
+    container_name: fuel-bridge
+    profiles: ["bridge"]
+    init: true
+    restart: unless-stopped
+    environment:
+      FUEL_AI_BRIDGE_TOKEN: ${FUEL_AI_BRIDGE_TOKEN:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Your existing claude login. Writable, because the CLI renews the login and saves it here.
+      - ${FUEL_CLAUDE_DIR:-~/.claude}:/home/bridge/.claude
+    tmpfs:                      # hide past sessions and memory from the container
+      - /home/bridge/.claude/projects
+      - /home/bridge/.claude/memory
+    security_opt:
+      - label=disable           # lets it read the folder without relabelling your home directory (SELinux)
+
+  # Local model for the free AI option. Not started unless you ask: docker compose --profile ollama up -d
+  # then pull the models once:  docker compose exec ollama ollama pull qwen2.5:7b   (and qwen2.5vl:7b for photos)
+  ollama:
+    image: docker.io/ollama/ollama:latest
+    container_name: fuel-ollama
+    profiles: ["ollama"]
+    restart: unless-stopped
+    volumes:
+      - ./data/ollama:/root/.ollama

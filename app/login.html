@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="darkreader-lock"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14532d"><title>Fuel · Sign in</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--bg:#f4f7f5;--card:#fff;--ink:#14231b;--mute:#6b7c72;--line:#dfe7e2;--acc:#15803d;--over:#b91c1c;--onacc:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#17251d;--ink:#e8f1ec;--mute:#8da096;--line:#25382d;--acc:#4ade80;--over:#f87171;--onacc:#04210f}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 20px}
+h1{margin:0 0 2px;font-size:26px}p{margin:0 0 18px;color:var(--mute)}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=password]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+input:focus{outline:2px solid var(--acc);outline-offset:0}
+.rem{display:flex;gap:8px;align-items:center;margin:14px 0 0;color:var(--ink);font-size:15px}.rem input{width:20px;height:20px}
+button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:12px;background:var(--acc);color:var(--onacc);font:inherit;font-weight:600}
+button:disabled{opacity:.6}.err{color:var(--over);min-height:20px;margin-top:12px;font-size:14px}
+</style></head><body><main>
+<form id="f" autocomplete="on">
+<h1>Fuel</h1><p>Sign in to your food diary</p>
+<label for="u">Username</label><input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+<label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+<label class="rem"><input id="r" type="checkbox" checked> Keep me signed in</label>
+<button id="go" type="submit">Sign in</button><div class="err" id="e" role="alert"></div>
+</form></main>
+<script>
+localStorage.removeItem('snap');      // the diary saved for quick opening belongs to whoever was signed in before
+const f=document.getElementById('f'),e=document.getElementById('e'),go=document.getElementById('go');
+f.onsubmit=async ev=>{ev.preventDefault();go.disabled=true;e.textContent='';
+  try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',
+    body:JSON.stringify({name:u.value.trim(),password:p.value,remember:r_.checked})});
+    if(r.ok){location.replace('/');return}
+    e.textContent=(await r.json().catch(()=>({}))).detail||'Sign-in failed'}
+  catch(_){e.textContent='Cannot reach the server'}
+  go.disabled=false};
+const r_=document.getElementById('r'),u=document.getElementById('u'),p=document.getElementById('p');
+</script></body></html>

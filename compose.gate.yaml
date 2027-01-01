@@ -1,0 +1,15 @@
+# Optional: also join an existing network called 'gate', so a reverse proxy in another container reaches Fuel at http://fuel:8420
+#   docker compose -f compose.yaml -f compose.gate.yaml up -d --build
+# rebuild.sh adds this file by itself when that network exists. Your proxy's network has another name? Change it at the bottom.
+services:
+  fuel:
+    networks:
+      - gate
+      - default           # private network shared with fuel-bridge, which stays off 'gate'
+  ollama:               # only used with --profile ollama; must share a network with fuel
+    networks:
+      - gate
+networks:
+  gate:
+    external: true
+    name: gate
